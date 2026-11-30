@@ -121,6 +121,15 @@
     <string name="bind_delete_success">Binding deleted</string>
     <string name="bind_success_details">Binding successful\nEPC: %1$s\nGoods: %2$s\nSelected EPC cleared. Ready for next scan.</string>
     <string name="bind_tag_id_header">Tag ID / EPC</string>
+    <string name="bind_details_title">Binding details</string>
+    <string name="bind_details_epc_label">EPC Tag:</string>
+    <string name="bind_details_goods_label">Goods Name:</string>
+    <string name="bind_no_goods_info">No goods information found.</string>
+    <string name="bind_invalid_epc">Invalid or missing EPC.</string>
+    <string name="bind_copy_epc">Copy EPC</string>
+    <string name="bind_copy_success">EPC copied to clipboard.</string>
+    <string name="bind_copy_failed">Could not access the clipboard.</string>
+    <string name="bind_details_close">Close</string>
     <string name="setting_hint_1">Time cannot be empty</string>
     <string name="write_hint_1">mismatching</string>
     <string name="write_hint_2">The starting address cannot be empty</string>

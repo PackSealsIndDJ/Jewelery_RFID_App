@@ -7,6 +7,7 @@ import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.chad.library.adapter.base.viewholder.BaseViewHolder;
 import com.pda.uhfdemo.R;
 import com.pda.uhfdemo.entity.BindInfo;
+import com.pda.uhfdemo.utils.BindingDetailsDialog;
 
 import java.util.List;
 
@@ -34,6 +35,8 @@ public class BindAdapter extends BaseQuickAdapter<BindInfo, BaseViewHolder> {
     protected void convert(@NonNull BaseViewHolder baseViewHolder, BindInfo info) {
         baseViewHolder.setText(R.id.bind_item_epc, info.getEpc());
         baseViewHolder.setText(R.id.bind_item_name, info.getName());
+        baseViewHolder.itemView.setOnClickListener(view ->
+                BindingDetailsDialog.show(view.getContext(), info));
         baseViewHolder.getView(R.id.bind_item_edit).setOnClickListener(view -> {
             if (actionListener != null) {
                 actionListener.onEdit(info);
