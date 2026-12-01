@@ -30,6 +30,7 @@ import com.pda.uhfdemo.entity.BindInfo;
 import com.pda.uhfdemo.entity.TagInfo;
 import com.pda.uhfdemo.fragment.CsvExportFragment;
 import com.pda.uhfdemo.utils.BindingStore;
+import com.pda.uhfdemo.utils.CsvImportManager;
 import com.pda.uhfdemo.utils.Toast;
 
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
-public class BindFragment6c extends CsvExportFragment {
+public class BindFragment6c extends CsvExportFragment implements CsvImportManager.BindingListRefreshListener {
 
     @BindView(R.id.bind_epc)
     Spinner bind_epc;
@@ -92,6 +93,20 @@ public class BindFragment6c extends CsvExportFragment {
         bindListView.addItemDecoration(new DividerItemDecoration(getContext(), 1));
         bindListView.setLayoutManager(layoutManager);
         bindListView.setAdapter(bindAdapter);
+        updateCounts();
+        updateExportButton();
+    }
+
+    @Override
+    public void refreshBindings() {
+        bindMap.clear();
+        for (BindInfo binding : BindingStore.loadBindInfo()) {
+            bindMap.put(binding.getEpc(), binding);
+        }
+        bindInfoList.clear();
+        bindInfoList.addAll(bindMap.values());
+        bindAdapter.notifyDataSetChanged();
+        updateTagSpinner(false);
         updateCounts();
         updateExportButton();
     }

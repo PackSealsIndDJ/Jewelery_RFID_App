@@ -1,6 +1,8 @@
 package com.pda.uhfdemo;
 
 import android.annotation.SuppressLint;
+import android.app.ProgressDialog;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -40,6 +42,7 @@ import com.pda.uhfdemo.fragment.tl.ReadFragmentTL;
 import com.pda.uhfdemo.fragment.tl.SettingFragmentTL;
 import com.pda.uhfdemo.fragment.tl.WriteFragmentTL;
 import com.pda.uhfdemo.utils.GlobalClient;
+import com.pda.uhfdemo.utils.CsvImportManager;
 import com.pda.uhfdemo.utils.LocalManageUtil;
 import com.pda.uhfdemo.utils.PowerUtil;
 import com.pda.uhfdemo.utils.Toast;
@@ -51,6 +54,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import androidx.annotation.NonNull;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -69,6 +75,9 @@ public class MainActivity extends AppCompatActivity {
     private final List<Fragment> fragments = new ArrayList<>();
     private int selectedId;
     MMKV mmkv = MMKV.defaultMMKV();
+    private android.widget.Button scanModeButton;
+    private boolean bindImportMode;
+    private ActivityResultLauncher<String[]> csvFilePicker;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,12 +88,19 @@ public class MainActivity extends AppCompatActivity {
         ButterKnife.bind(this);
         findViewById(R.id.open_scanner_tools).setOnClickListener(v ->
                 startActivity(new android.content.Intent(MainActivity.this, ScannerToolsActivity.class)));
-        android.widget.Button modeButton = findViewById(R.id.scan_mode_button);
-        updateScanModeLabel(modeButton);
-        modeButton.setOnClickListener(v -> {
-            boolean singleMode = !mmkv.decodeBool("scan_single_mode", false);
-            mmkv.encode("scan_single_mode", singleMode);
-            updateScanModeLabel(modeButton);
+        scanModeButton = findViewById(R.id.scan_mode_button);
+        csvFilePicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(),
+                this::onCsvFileSelected);
+        updateScanModeLabel();
+        scanModeButton.setOnClickListener(v -> {
+            if (bindImportMode) {
+                csvFilePicker.launch(new String[]{"text/csv", "application/csv",
+                        "text/comma-separated-values", "application/vnd.ms-excel"});
+            } else {
+                boolean singleMode = !mmkv.decodeBool("scan_single_mode", false);
+                mmkv.encode("scan_single_mode", singleMode);
+                updateScanModeLabel();
+            }
         });
         int tagProtocol = mmkv.decodeInt("set_tag_protocol", 0);
         switch (tagProtocol) {
@@ -107,8 +123,66 @@ public class MainActivity extends AppCompatActivity {
 //    init();
     }
 
-    private void updateScanModeLabel(android.widget.Button button) {
-        button.setText(mmkv.decodeBool("scan_single_mode", false) ? "Mode: Single" : "Mode: Bulk");
+    private void updateScanModeLabel() {
+        if (scanModeButton == null) {
+            return;
+        }
+        if (bindImportMode) {
+            scanModeButton.setText(R.string.bind_import_csv);
+        } else {
+            scanModeButton.setText(mmkv.decodeBool("scan_single_mode", false)
+                    ? R.string.scan_mode_single : R.string.scan_mode_bulk);
+        }
+    }
+
+    private void onCsvFileSelected(Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        ProgressDialog progress = new ProgressDialog(this);
+        progress.setProgressStyle(ProgressDialog.STYLE_SPINNER);
+        progress.setMessage(getString(R.string.bind_import_progress));
+        progress.setCancelable(false);
+        progress.show();
+        CsvImportManager.importCsv(getContentResolver(), uri, new CsvImportManager.Callback() {
+            @Override
+            public void onComplete(com.pda.uhfdemo.utils.BindingStore.ImportSummary result) {
+                if (progress.isShowing()) {
+                    progress.dismiss();
+                }
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                Fragment bindFragment = fragments.size() > 1 ? fragments.get(1) : null;
+                if (bindFragment instanceof CsvImportManager.BindingListRefreshListener) {
+                    ((CsvImportManager.BindingListRefreshListener) bindFragment).refreshBindings();
+                }
+                String message = getString(R.string.bind_import_success, result.getImportedCount());
+                if (result.getDuplicateCount() > 0) {
+                    message += "\n" + getString(R.string.bind_import_duplicates,
+                            result.getDuplicateCount());
+                }
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(R.string.bind_import_result)
+                        .setMessage(message)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (progress.isShowing()) {
+                    progress.dismiss();
+                }
+                if (!isFinishing() && !isDestroyed()) {
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle(R.string.bind_import_error_title)
+                            .setMessage(message)
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                }
+            }
+        });
     }
 
     // Load all fragments
@@ -374,6 +448,8 @@ public class MainActivity extends AppCompatActivity {
 
     //Fragment
     private void showFragment(Fragment show, Fragment hide) {
+        bindImportMode = show == fragments.get(1);
+        updateScanModeLabel();
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
         if (show != hide) transaction.hide(hide).show(show).commitAllowingStateLoss();
     }

@@ -4,9 +4,11 @@ import com.pda.uhfdemo.entity.BindInfo;
 import com.tencent.mmkv.MMKV;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public final class BindingStore {
     private static final String PREFIX = "rfid_bind_";
@@ -57,6 +59,10 @@ public final class BindingStore {
         if (id == null || id.isEmpty() || name == null || contains(id)) {
             return false;
         }
+        return saveNew(id, name, tid);
+    }
+
+    private static boolean saveNew(String id, String name, String tid) {
         long boundAt = System.currentTimeMillis();
         if (!STORE.encode(META_TIME_PREFIX + id, boundAt)) {
             return false;
@@ -78,6 +84,50 @@ public final class BindingStore {
             return false;
         }
         return STORE.encode(PREFIX + id, name);
+    }
+
+    public static synchronized ImportSummary importBindings(List<BindInfo> records) {
+        Set<String> importedIds = new HashSet<>();
+        Set<String> existingIds = new HashSet<>(load().keySet());
+        List<String> savedIds = new ArrayList<>();
+        int duplicates = 0;
+        for (BindInfo record : records) {
+            if (record == null || record.getEpc() == null || record.getEpc().isEmpty()
+                    || record.getName() == null || record.getName().isEmpty()) {
+                throw new IllegalArgumentException("CSV records must include EPC and goods values.");
+            }
+            String id = record.getEpc();
+            if (!importedIds.add(id) || existingIds.contains(id)) {
+                duplicates++;
+                continue;
+            }
+            if (!saveNew(id, record.getName(), null)) {
+                for (String savedId : savedIds) {
+                    delete(savedId);
+                }
+                throw new IllegalStateException("Could not save imported bindings.");
+            }
+            savedIds.add(id);
+        }
+        return new ImportSummary(savedIds.size(), duplicates);
+    }
+
+    public static final class ImportSummary {
+        private final int importedCount;
+        private final int duplicateCount;
+
+        private ImportSummary(int importedCount, int duplicateCount) {
+            this.importedCount = importedCount;
+            this.duplicateCount = duplicateCount;
+        }
+
+        public int getImportedCount() {
+            return importedCount;
+        }
+
+        public int getDuplicateCount() {
+            return duplicateCount;
+        }
     }
 
     public static synchronized boolean delete(String id) {
