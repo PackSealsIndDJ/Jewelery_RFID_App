@@ -52,13 +52,14 @@ public abstract class CsvExportFragment extends Fragment {
                 requireContext(), records, exportCallback()));
     }
 
-    protected final void exportFindDataToCsv(List<BindInfo> records, String foundStatus) {
+    protected final void exportFindDataToCsv(List<BindInfo> records, String foundStatus,
+                                             String missingStatus) {
         if (records == null || records.isEmpty()) {
             showNoData();
             return;
         }
         runWithStoragePermission(() -> CsvExportManager.exportFindDataToCsv(
-                requireContext(), records, foundStatus, exportCallback()));
+                requireContext(), records, foundStatus, missingStatus, exportCallback()));
     }
 
     protected final void exportTagDataToCsv(List<TagInfo> records) {

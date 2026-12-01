@@ -74,11 +74,12 @@ public final class CsvExportManager {
     }
 
     public static void exportFindDataToCsv(Context context, List<BindInfo> records,
-                                           String foundStatus, Callback callback) {
+                                           String foundStatus, String missingStatus,
+                                           Callback callback) {
         List<BindInfo> snapshot = snapshot(records);
         String fileName = "Find_Report_" + fileTimestamp() + ".csv";
         executeExport(context, fileName, FIND_HEADERS,
-                () -> buildFindRows(snapshot, foundStatus), callback);
+                () -> buildFindRows(snapshot, foundStatus, missingStatus), callback);
     }
 
     public static void exportTagDataToCsv(Context context, List<TagInfo> records,
@@ -214,29 +215,35 @@ public final class CsvExportManager {
         return rows;
     }
 
-    static List<String[]> buildFindRows(List<BindInfo> records, String foundStatus) {
-        LinkedHashMap<String, BindInfo> uniqueFoundTags = new LinkedHashMap<>();
+    static List<String[]> buildFindRows(List<BindInfo> records, String foundStatus,
+                                        String missingStatus) {
+        LinkedHashMap<String, BindInfo> uniqueTags = new LinkedHashMap<>();
         for (BindInfo record : records) {
-            if (record != null && foundStatus != null && foundStatus.equals(record.getStatus())) {
+            if (record != null && (statusMatches(record.getStatus(), foundStatus)
+                    || statusMatches(record.getStatus(), missingStatus))) {
                 String key = record.getEpc();
                 if (key != null && !key.isEmpty()) {
-                    BindInfo current = uniqueFoundTags.get(key);
+                    BindInfo current = uniqueTags.get(key);
                     if (current == null
                             || record.getLastSeenMillis() >= current.getLastSeenMillis()) {
-                        uniqueFoundTags.put(key, record);
+                        uniqueTags.put(key, record);
                     }
                 }
             }
         }
 
-        List<String[]> rows = new ArrayList<>(uniqueFoundTags.size());
-        for (BindInfo record : uniqueFoundTags.values()) {
+        List<String[]> rows = new ArrayList<>(uniqueTags.size());
+        for (BindInfo record : uniqueTags.values()) {
             rows.add(new String[]{record.getEpc(), record.getName(),
                     record.getRssi() == null ? "" : String.valueOf(record.getRssi()),
                     record.getStatus(),
                     record.getLastSeenMillis() > 0 ? dateTime(record.getLastSeenMillis()) : ""});
         }
         return rows;
+    }
+
+    private static boolean statusMatches(String status, String expectedStatus) {
+        return expectedStatus != null && expectedStatus.equals(status);
     }
 
     static List<String[]> buildTagRows(List<TagInfo> records) {

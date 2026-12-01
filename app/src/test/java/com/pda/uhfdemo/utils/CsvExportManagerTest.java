@@ -53,7 +53,7 @@ public class CsvExportManagerTest {
     }
 
     @Test
-    public void findRowsOnlyIncludeUniqueFoundTagsWithLatestScanValues() {
+    public void findRowsIncludeFoundAndMissingTagsWithLatestScanValues() {
         BindInfo missing = new BindInfo("epc-1", "Missing");
         missing.setStatus("Missing");
         BindInfo olderRead = foundTag("epc-2", "Old goods", -60, 1,
@@ -62,13 +62,15 @@ public class CsvExportManagerTest {
                 1_700_000_001_000L);
 
         List<String[]> rows = CsvExportManager.buildFindRows(
-                Arrays.asList(missing, latestRead, olderRead), "Found");
+                Arrays.asList(missing, latestRead, olderRead), "Found", "Missing");
 
-        assertEquals(1, rows.size());
+        assertEquals(2, rows.size());
+        assertEquals(Arrays.asList("epc-1", "Missing", "", "Missing", ""),
+                Arrays.asList(rows.get(0)));
         assertEquals(Arrays.asList("epc-2", "Latest goods", "-42", "Found"),
-                Arrays.asList(rows.get(0)).subList(0, 4));
+                Arrays.asList(rows.get(1)).subList(0, 4));
         assertEquals(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
-                .format(new Date(1_700_000_001_000L)), rows.get(0)[4]);
+                .format(new Date(1_700_000_001_000L)), rows.get(1)[4]);
     }
 
     @Test

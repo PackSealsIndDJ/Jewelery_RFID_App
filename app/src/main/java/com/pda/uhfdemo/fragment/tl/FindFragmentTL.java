@@ -178,7 +178,8 @@ public class FindFragmentTL extends CsvExportFragment {
     private void updateExportButton() {
         if (findExportButton == null) return;
         for (BindInfo info : findInfoList) {
-            if (getString(R.string.find_status_found).equals(info.getStatus())) {
+            if (getString(R.string.find_status_found).equals(info.getStatus())
+                    || getString(R.string.find_status_missing).equals(info.getStatus())) {
                 findExportButton.setEnabled(true);
                 return;
             }
@@ -217,7 +218,8 @@ public class FindFragmentTL extends CsvExportFragment {
     @OnClick(R.id.find_export)
     public void exportFindResults() {
         synchronized (findMap) {
-            exportFindDataToCsv(findInfoList, getString(R.string.find_status_found));
+            exportFindDataToCsv(findInfoList, getString(R.string.find_status_found),
+                    getString(R.string.find_status_missing));
         }
     }
 
