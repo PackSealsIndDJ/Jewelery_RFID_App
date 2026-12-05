@@ -382,7 +382,7 @@ public class ReadFragmentGJB extends CsvExportFragment {
             singleScanActive = singleMode;
             singleTagCaptured = false;
 
-            if (singleMode || mmkv.decodeBool("set_tid_box")) {
+            if (!singleMode && mmkv.decodeBool("set_tid_box")) {
                 int set_tid_mode = mmkv.decodeInt("set_tid_mode", 0);
                 String set_tid_len = mmkv.decodeString("set_tid_len", "6");
                 msg.setReadTid(new ParamEpcReadTid(set_tid_mode, Integer.parseInt(set_tid_len)));
@@ -403,6 +403,8 @@ public class ReadFragmentGJB extends CsvExportFragment {
                 title_user.setVisibility(View.GONE);
                 tagAdapter.setShowUser(false);
             }
+
+            tagAdapter.notifyDataSetChanged();
 
             int area = match_read_area.getSelectedItemPosition();
             String content = match_read_content.getText().toString();

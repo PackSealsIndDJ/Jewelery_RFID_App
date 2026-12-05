@@ -85,6 +85,8 @@ public class ReadFragmentTL extends CsvExportFragment {
     TextView tagSpeed;
     @BindView(R.id.tagReadTime)
     TextView tagReadTime;
+    @BindView(R.id.title_tid)
+    TextView title_tid;
 
 
     GClient client = GlobalClient.getClient();
@@ -367,11 +369,13 @@ public class ReadFragmentTL extends CsvExportFragment {
             singleScanActive = singleMode;
             singleTagCaptured = false;
 
-            tagAdapter.setShowTid(true);
+            title_tid.setVisibility(singleMode ? View.GONE : View.VISIBLE);
+            tagAdapter.setShowTid(!singleMode);
             if (singleMode) {
                 tagAdapter.setShowUser(false);
                 tagAdapter.setShowReserved(false);
             }
+            tagAdapter.notifyDataSetChanged();
 
             inventoryRunning = true;
             client.sendSynMsg(msg);
