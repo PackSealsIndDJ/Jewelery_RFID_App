@@ -1,10 +1,13 @@
 package com.pda.uhfdemo.fragment.sixc;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import com.gg.reader.api.dal.GClient;
@@ -21,6 +24,7 @@ import com.pda.uhfdemo.entity.BindInfo;
 import com.pda.uhfdemo.fragment.CsvExportFragment;
 import com.pda.uhfdemo.utils.GlobalClient;
 import com.pda.uhfdemo.utils.BindingStore;
+import com.pda.uhfdemo.utils.RadarFeedback;
 import com.pda.uhfdemo.utils.Toast;
 import com.pda.uhfdemo.utils.VoiceUtils;
 import com.pda.uhfdemo.view.RadarView;
@@ -29,6 +33,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DividerItemDecoration;
@@ -55,6 +60,16 @@ public class FindFragment6c extends CsvExportFragment {
     TextView radarDistance;
     @BindView(R.id.find_radar_trend)
     TextView radarTrend;
+    @BindView(R.id.find_radar_goods)
+    TextView radarGoods;
+    @BindView(R.id.find_radar_zone)
+    TextView radarZone;
+    @BindView(R.id.find_radar_signal)
+    TextView radarSignal;
+    @BindView(R.id.find_radar_found)
+    TextView radarFound;
+    @BindView(R.id.find_radar_progress)
+    ProgressBar radarProgress;
     private FindAdapter findAdapter;
 
     List<BindInfo> findInfoList = new ArrayList<>();
@@ -65,11 +80,15 @@ public class FindFragment6c extends CsvExportFragment {
     private final Map<String, Integer> signalById = new LinkedHashMap<>();
     private volatile boolean scanning;
     private volatile String targetId;
+    private RadarFeedback radarFeedback;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final AtomicBoolean uiRefreshScheduled = new AtomicBoolean();
 
 
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_find_6c, container, false);
         ButterKnife.bind(this, view);
+        radarFeedback = new RadarFeedback(requireContext());
         initAdapter();
         return view;
     }
@@ -85,6 +104,7 @@ public class FindFragment6c extends CsvExportFragment {
             targetId = findInfoList.get(position).getEpc();
             findAdapter.setTargetId(targetId);
             radarView.reset();
+            radarFeedback.reset();
             renderTarget();
         });
     }
@@ -123,14 +143,18 @@ public class FindFragment6c extends CsvExportFragment {
             }
         }
         if (newlyFound) VoiceUtils.start();
-        android.app.Activity activity = getActivity();
-        if (activity == null) return;
-        activity.runOnUiThread(() -> {
+        scheduleUiRefresh();
+    }
+
+    private void scheduleUiRefresh() {
+        if (!uiRefreshScheduled.compareAndSet(false, true)) return;
+        uiHandler.postDelayed(() -> {
+            uiRefreshScheduled.set(false);
             if (getView() == null || findAdapter == null) return;
             findAdapter.notifyDataSetChanged();
             findExportButton.setEnabled(true);
-            if (id.equals(targetId)) renderTarget();
-        });
+            renderTarget();
+        }, 100L);
     }
 
     private void prepareSearch() {
@@ -152,12 +176,15 @@ public class FindFragment6c extends CsvExportFragment {
         findAdapter.setTargetId(targetId);
         findAdapter.notifyDataSetChanged();
         radarView.reset();
+        radarFeedback.reset();
+        radarView.setScanning(true);
         renderTarget();
         scanning = true;
     }
 
     private void finishSearch() {
         scanning = false;
+        radarView.setScanning(false);
         synchronized (findMap) {
             for (BindInfo info : findInfoList) {
                 if (!getString(R.string.find_status_found).equals(info.getStatus())) {
@@ -189,9 +216,21 @@ public class FindFragment6c extends CsvExportFragment {
             radarView.reset();
             radarDistance.setText(getString(R.string.radar_distance_unknown));
             radarTrend.setText(getString(R.string.radar_waiting));
+            radarGoods.setText(getString(R.string.radar_goods_name_unknown));
+            radarZone.setText(getString(R.string.radar_waiting));
+            radarSignal.setText(getString(R.string.radar_signal_unknown));
+            radarProgress.setProgress(0);
+            radarFound.setVisibility(View.GONE);
             return;
         }
         radarTarget.setText(getString(R.string.radar_target, targetId));
+        BindInfo target;
+        synchronized (findMap) {
+            target = findMap.get(targetId);
+        }
+        radarGoods.setText(target == null || target.getName() == null || target.getName().trim().isEmpty()
+                ? getString(R.string.radar_goods_name_unknown)
+                : getString(R.string.radar_goods_name, target.getName()));
         Integer rssi;
         synchronized (signalById) {
             rssi = signalById.get(targetId);
@@ -202,11 +241,20 @@ public class FindFragment6c extends CsvExportFragment {
             radarTrend.setText(scanning
                     ? getString(R.string.find_status_searching)
                     : getString(R.string.find_status_missing));
+            radarZone.setText(getString(R.string.radar_waiting));
+            radarSignal.setText(getString(R.string.radar_signal_unknown));
+            radarProgress.setProgress(0);
+            radarFound.setVisibility(View.GONE);
             return;
         }
         radarView.setRssi(rssi);
         radarDistance.setText(radarView.getDistanceLabel());
         radarTrend.setText(radarView.getTrendLabel());
+        radarZone.setText(radarView.getZoneLabel());
+        radarSignal.setText(radarView.getSignalLabel());
+        radarProgress.setProgress(radarView.getProgressPercent());
+        radarFound.setVisibility(radarView.isTargetFound() ? View.VISIBLE : View.GONE);
+        radarFeedback.update(radarView.getCurrentRssi(), scanning);
     }
 
 
@@ -260,6 +308,8 @@ public class FindFragment6c extends CsvExportFragment {
 
     @Override
     public void onDestroyView() {
+        uiHandler.removeCallbacksAndMessages(null);
+        uiRefreshScheduled.set(false);
         if (scanning) {
             client.sendUnsynMsg(new MsgBaseStop());
             finishSearch();
