@@ -76,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
     private int selectedId;
     MMKV mmkv = MMKV.defaultMMKV();
     private android.widget.Button scanModeButton;
+    private View scannerToolsBar;
     private boolean bindImportMode;
     private ActivityResultLauncher<String[]> csvFilePicker;
 
@@ -86,6 +87,7 @@ public class MainActivity extends AppCompatActivity {
         setSupportActionBar(findViewById(R.id.toolbar));
         LocalManageUtil.saveSelectLanguage(this, 0);
         ButterKnife.bind(this);
+        scannerToolsBar = findViewById(R.id.scanner_tools_bar);
         findViewById(R.id.open_scanner_tools).setOnClickListener(v ->
                 startActivity(new android.content.Intent(MainActivity.this, ScannerToolsActivity.class)));
         scanModeButton = findViewById(R.id.scan_mode_button);
@@ -449,6 +451,7 @@ public class MainActivity extends AppCompatActivity {
     //Fragment
     private void showFragment(Fragment show, Fragment hide) {
         bindImportMode = show == fragments.get(1);
+        scannerToolsBar.setVisibility(show == fragments.get(2) ? View.GONE : View.VISIBLE);
         updateScanModeLabel();
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
         if (show != hide) transaction.hide(hide).show(show).commitAllowingStateLoss();

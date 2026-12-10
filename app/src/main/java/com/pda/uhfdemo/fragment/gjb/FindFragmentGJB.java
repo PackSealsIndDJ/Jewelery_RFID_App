@@ -177,7 +177,7 @@ public class FindFragmentGJB extends CsvExportFragment {
                 }
             }
         }
-        goodsCounts.setText(getString(R.string.find_goods_counts, found, total - found));
+        goodsCounts.setText(getString(R.string.find_goods_counts, found, total - found, total));
     }
 
     private void prepareSearch() {
