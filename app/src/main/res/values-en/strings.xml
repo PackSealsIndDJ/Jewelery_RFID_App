@@ -99,6 +99,7 @@
     <string name="radar_signal_unknown">Signal: --</string>
     <string name="radar_signal_strength">Signal: %1$d dBm</string>
     <string name="radar_tag_found">TAG FOUND</string>
+    <string name="find_goods_counts">Found Goods: %1$d    Missing Goods: %2$d</string>
     <string name="radar_accessibility">RFID proximity radar; stronger signal means closer tag</string>
     <string name="radar_waiting">Waiting for signal</string>
     <string name="radar_steady">Signal steady</string>

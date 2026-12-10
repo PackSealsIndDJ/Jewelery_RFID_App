@@ -74,6 +74,8 @@ public class FindFragmentTL extends CsvExportFragment {
     TextView radarSignal;
     @BindView(R.id.find_radar_found)
     TextView radarFound;
+    @BindView(R.id.find_goods_counts)
+    TextView goodsCounts;
     @BindView(R.id.find_radar_progress)
     ProgressBar radarProgress;
     private FindAdapter findAdapter;
@@ -96,6 +98,7 @@ public class FindFragmentTL extends CsvExportFragment {
         ButterKnife.bind(this, view);
         radarFeedback = new RadarFeedback(requireContext());
         initAdapter();
+        updateGoodsCounts();
         return view;
     }
 
@@ -157,9 +160,24 @@ public class FindFragmentTL extends CsvExportFragment {
             uiRefreshScheduled.set(false);
             if (getView() == null || findAdapter == null) return;
             findAdapter.notifyDataSetChanged();
+            updateGoodsCounts();
             findExportButton.setEnabled(true);
             renderTarget();
         }, 100L);
+    }
+
+    private void updateGoodsCounts() {
+        int found = 0;
+        int total;
+        synchronized (findMap) {
+            total = findInfoList.size();
+            for (BindInfo info : findInfoList) {
+                if (getString(R.string.find_status_found).equals(info.getStatus())) {
+                    found++;
+                }
+            }
+        }
+        goodsCounts.setText(getString(R.string.find_goods_counts, found, total - found));
     }
 
     private void prepareSearch() {
@@ -177,6 +195,7 @@ public class FindFragmentTL extends CsvExportFragment {
             }
         }
         findExportButton.setEnabled(false);
+        updateGoodsCounts();
         targetId = findInfoList.isEmpty() ? null : findInfoList.get(0).getEpc();
         findAdapter.setTargetId(targetId);
         findAdapter.notifyDataSetChanged();
@@ -197,6 +216,7 @@ public class FindFragmentTL extends CsvExportFragment {
                 }
             }
         }
+        updateGoodsCounts();
         if (findAdapter != null) findAdapter.notifyDataSetChanged();
         updateExportButton();
         renderTarget();
