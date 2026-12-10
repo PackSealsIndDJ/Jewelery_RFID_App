@@ -177,6 +177,7 @@ public class BindFragment6c extends CsvExportFragment implements CsvImportManage
         updateTagSpinner(true);
         updateCounts();
         updateExportButton();
+        bind_name.setText("");
         Toast.show(getString(R.string.bind_success_details, epc, name));
     }
 
