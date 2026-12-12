@@ -16,7 +16,7 @@ Android Studio project based on the supplied Nation G2 UHF reader demo and SDK. 
 
 ## Open and run
 
-Open the folder containing `settings.gradle` in Android Studio, sync dependencies, then install on the Nation G2 handheld. The built-in UHF reader requires matching Nation G2 firmware and vendor access to `/dev/ttyS3` and the UHF power-control interface. Generic Android devices will not provide the integrated UHF module.
+Open the folder containing `settings.gradle` in Android Studio, use JDK 17 for the Gradle JDK, sync dependencies, then install on the Nation G2 handheld. The built-in UHF reader requires matching Nation G2 firmware and vendor access to `/dev/ttyS3` and the UHF power-control interface. Generic Android devices will not provide the integrated UHF module.
 
 Use **Reader Settings** to enable TID before choosing a scan. Use only test tags when trying Kill; a successful kill permanently disables the tag.
 

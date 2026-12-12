@@ -522,6 +522,28 @@ public class MainActivity extends AppCompatActivity {
             if (keyCode == 619) {
                 return true;
             }
+        } else if (selectedId == 2 && keyCode == 619) {
+            int tagProtocol = mmkv.decodeInt("set_tag_protocol", 0);
+            switch (tagProtocol) {
+                case 0:
+                    ((FindFragment6c) fragments.get(2)).findEvent();
+                    break;
+                case 1:
+                    ((FindFragment6b) fragments.get(2)).findEvent();
+                    break;
+                case 2:
+                    ((FindFragmentGB) fragments.get(2)).findEvent();
+                    break;
+                case 3:
+                    ((FindFragmentGJB) fragments.get(2)).findEvent();
+                    break;
+                case 4:
+                    ((FindFragmentTL) fragments.get(2)).findEvent();
+                    break;
+                default:
+                    return super.onKeyDown(keyCode, event);
+            }
+            return true;
         }
         return super.onKeyDown(keyCode, event);
     }
