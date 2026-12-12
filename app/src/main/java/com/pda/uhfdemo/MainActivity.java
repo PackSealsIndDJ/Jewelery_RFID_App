@@ -99,6 +99,9 @@ public class MainActivity extends AppCompatActivity {
                 bindFilePicker.launch(new String[]{"text/csv", "application/csv",
                         "text/comma-separated-values", "application/vnd.ms-excel",
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "application/vnd.ms-excel.sheet.macroEnabled.12",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
+                        "application/vnd.ms-excel.template.macroEnabled.12",
                         "application/msexcel", "application/xls", "application/xlsx"});
             } else {
                 boolean singleMode = !mmkv.decodeBool("scan_single_mode", false);

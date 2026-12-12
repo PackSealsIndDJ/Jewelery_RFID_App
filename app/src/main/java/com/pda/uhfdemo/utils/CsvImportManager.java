@@ -43,16 +43,16 @@ public final class CsvImportManager {
         EXECUTOR.execute(() -> {
             File importFile = null;
             try {
-                ImportFileType fileType = getFileType(resolver, uri);
+                String sourceName = displayName(resolver, uri);
+                ImportFileType fileType = getFileType(resolver, uri, sourceName);
                 if (fileType == ImportFileType.UNSUPPORTED) {
-                    throw new IOException("Unsupported file type. Select a .csv, .xls, or .xlsx file.");
+                    throw new IOException("Unsupported file type. Select a .csv or Excel workbook file.");
                 }
                 if (cacheDirectory == null || (!cacheDirectory.isDirectory()
                         && !cacheDirectory.mkdirs())) {
                     throw new IOException("Could not prepare temporary storage for the import.");
                 }
-                String suffix = fileType == ImportFileType.XLS ? ".xls"
-                        : fileType == ImportFileType.XLSX ? ".xlsx" : ".csv";
+                String suffix = getSuffix(sourceName, fileType);
                 importFile = File.createTempFile("bind-import-", suffix, cacheDirectory);
                 copyToFile(resolver, uri, importFile);
 
@@ -84,19 +84,16 @@ public final class CsvImportManager {
         });
     }
 
-    private static ImportFileType getFileType(ContentResolver resolver, Uri uri) throws IOException {
-        String displayName = null;
-        try (Cursor cursor = resolver.query(uri, new String[]{OpenableColumns.DISPLAY_NAME},
-                null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                displayName = cursor.getString(0);
-            }
-        }
+    private static ImportFileType getFileType(ContentResolver resolver, Uri uri, String displayName)
+            throws IOException {
         if (displayName != null) {
             String name = displayName.toLowerCase(Locale.ROOT);
             if (name.endsWith(".csv")) return ImportFileType.CSV;
-            if (name.endsWith(".xls")) return ImportFileType.XLS;
-            if (name.endsWith(".xlsx")) return ImportFileType.XLSX;
+            if (name.endsWith(".xls") || name.endsWith(".xlt")) return ImportFileType.XLS;
+            if (name.endsWith(".xlsx") || name.endsWith(".xlsm")
+                    || name.endsWith(".xltx") || name.endsWith(".xltm")) {
+                return ImportFileType.XLSX;
+            }
             return ImportFileType.UNSUPPORTED;
         }
         String mimeType = resolver.getType(uri);
@@ -112,10 +109,40 @@ public final class CsvImportManager {
         }
         if ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 .equalsIgnoreCase(mimeType)
+                || "application/vnd.ms-excel.sheet.macroenabled.12".equalsIgnoreCase(mimeType)
+                || "application/vnd.openxmlformats-officedocument.spreadsheetml.template"
+                .equalsIgnoreCase(mimeType)
+                || "application/vnd.ms-excel.template.macroenabled.12".equalsIgnoreCase(mimeType)
                 || "application/xlsx".equalsIgnoreCase(mimeType)) {
             return ImportFileType.XLSX;
         }
         return ImportFileType.UNSUPPORTED;
+    }
+
+    private static String displayName(ContentResolver resolver, Uri uri) throws IOException {
+        try (Cursor cursor = resolver.query(uri, new String[]{OpenableColumns.DISPLAY_NAME},
+                null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                return cursor.getString(0);
+            }
+        }
+        return null;
+    }
+
+    private static String getSuffix(String displayName, ImportFileType fileType) {
+        if (displayName != null) {
+            String name = displayName.toLowerCase(Locale.ROOT);
+            String[] supportedSuffixes = {
+                    ".csv", ".xls", ".xlt", ".xlsx", ".xlsm", ".xltx", ".xltm"
+            };
+            for (String suffix : supportedSuffixes) {
+                if (name.endsWith(suffix)) {
+                    return suffix;
+                }
+            }
+        }
+        return fileType == ImportFileType.XLS ? ".xls"
+                : fileType == ImportFileType.XLSX ? ".xlsx" : ".csv";
     }
 
     private static void copyToFile(ContentResolver resolver, Uri uri, File destination)

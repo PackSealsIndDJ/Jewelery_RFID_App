@@ -42,6 +42,16 @@ public class CsvImportParserTest {
     }
 
     @Test
+    public void matchesEpcAndGoodsHeadersRegardlessOfCase() throws Exception {
+        List<BindInfo> records = CsvImportParser.parse(
+                new StringReader("gOoDs,ePc\nGold ring,epc-1\n"));
+
+        assertEquals(1, records.size());
+        assertEquals("epc-1", records.get(0).getEpc());
+        assertEquals("Gold ring", records.get(0).getName());
+    }
+
+    @Test
     public void rejectsMissingHeadersAndMalformedCsv() throws Exception {
         assertInvalid("Tag,Name\nepc-1,Product\n");
         assertInvalid("EPC,Goods\nepc-1,\"unfinished\n");
