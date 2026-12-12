@@ -40,8 +40,7 @@ public final class CsvExportManager {
             {"New", "EPC", "Goods", "Total bound", "Date Time"};
     private static final String[] FIND_HEADERS =
             {"EPC", "Goods", "RSSI", "Status", "Last Seen Time"};
-    private static final String[] TAG_HEADERS =
-            {"Index", "Type", "EPC", "TID", "UserData", "Reserved", "TotalCount", "ReadTime"};
+    private static final String[] TAG_HEADERS = {"EPC"};
     private static final ExecutorService EXPORT_EXECUTOR =
             Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "csv-export"));
 
@@ -70,7 +69,7 @@ public final class CsvExportManager {
                                            Callback callback) {
         List<BindInfo> snapshot = snapshot(records);
         String fileName = "Bind_Report_" + fileTimestamp() + ".csv";
-        executeExport(context, fileName, BIND_HEADERS, () -> buildBindRows(snapshot), callback);
+        executeExport(context, fileName, BIND_HEADERS, () -> buildBindRows(snapshot), true, callback);
     }
 
     public static void exportFindDataToCsv(Context context, List<BindInfo> records,
@@ -79,14 +78,14 @@ public final class CsvExportManager {
         List<BindInfo> snapshot = snapshot(records);
         String fileName = "Find_Report_" + fileTimestamp() + ".csv";
         executeExport(context, fileName, FIND_HEADERS,
-                () -> buildFindRows(snapshot, foundStatus, missingStatus), callback);
+                () -> buildFindRows(snapshot, foundStatus, missingStatus), true, callback);
     }
 
     public static void exportTagDataToCsv(Context context, List<TagInfo> records,
                                           Callback callback) {
         List<TagInfo> snapshot = snapshotTags(records);
         String fileName = "Tag_Report_" + fileTimestamp() + ".csv";
-        executeExport(context, fileName, TAG_HEADERS, () -> buildTagRows(snapshot), callback);
+        executeExport(context, fileName, TAG_HEADERS, () -> buildTagRows(snapshot), false, callback);
     }
 
     public static void writeCsvHeaders(Writer writer, String[] headers) throws IOException {
@@ -101,20 +100,34 @@ public final class CsvExportManager {
 
     public static void writeCsv(OutputStream outputStream, String[] headers, List<String[]> rows,
                                 String exportedAt, int recordCount) throws IOException {
+        writeCsv(outputStream, headers, rows, exportedAt, recordCount, true);
+    }
+
+    static void writeCsvRecordsOnly(OutputStream outputStream, String[] headers,
+                                    List<String[]> rows) throws IOException {
+        writeCsv(outputStream, headers, rows, null, 0, false);
+    }
+
+    private static void writeCsv(OutputStream outputStream, String[] headers, List<String[]> rows,
+                                 String exportedAt, int recordCount, boolean includeFooter)
+            throws IOException {
         try (Writer writer = new BufferedWriter(
                 new OutputStreamWriter(outputStream, StandardCharsets.UTF_8))) {
             writer.write('\uFEFF');
             writeCsvHeaders(writer, headers);
             writeCsvRows(writer, rows);
-            writeCsvRows(writer, java.util.Collections.singletonList(
-                    new String[]{"Export Time", exportedAt}));
-            writeCsvRows(writer, java.util.Collections.singletonList(
-                    new String[]{"Total Records", String.valueOf(recordCount)}));
+            if (includeFooter) {
+                writeCsvRows(writer, java.util.Collections.singletonList(
+                        new String[]{"Export Time", exportedAt}));
+                writeCsvRows(writer, java.util.Collections.singletonList(
+                        new String[]{"Total Records", String.valueOf(recordCount)}));
+            }
         }
     }
 
     private static void executeExport(Context context, String fileName, String[] headers,
-                                      RowsProvider rowsProvider, Callback callback) {
+                                      RowsProvider rowsProvider, boolean includeFooter,
+                                      Callback callback) {
         if (context == null || callback == null) {
             throw new IllegalArgumentException("Context and callback are required.");
         }
@@ -130,7 +143,8 @@ public final class CsvExportManager {
                 int recordCount = rows.size();
                 String exportedAt = dateTime(System.currentTimeMillis());
                 destination = createCsvFile(appContext, fileName);
-                writeCsv(destination.outputStream, headers, rows, exportedAt, recordCount);
+                writeCsv(destination.outputStream, headers, rows, exportedAt, recordCount,
+                        includeFooter);
                 destination.publish(appContext);
                 committed = true;
                 ExportedFile result = new ExportedFile(destination.uri, destination.location, fileName);
@@ -249,19 +263,10 @@ public final class CsvExportManager {
     static List<String[]> buildTagRows(List<TagInfo> records) {
         List<String[]> rows = new ArrayList<>(records.size());
         for (TagInfo record : records) {
-            if (record == null) {
+            if (record == null || record.getEpc() == null || record.getEpc().trim().isEmpty()) {
                 continue;
             }
-            rows.add(new String[]{
-                    record.getIndex() == null ? "" : String.valueOf(record.getIndex()),
-                    record.getType(),
-                    record.getEpc(),
-                    record.getTid(),
-                    record.getUserData(),
-                    record.getReserved(),
-                    record.getCount() == null ? "" : String.valueOf(record.getCount()),
-                    record.getReadTime() == null ? "" : dateTime(record.getReadTime().getTime())
-            });
+            rows.add(new String[]{record.getEpc()});
         }
         return rows;
     }

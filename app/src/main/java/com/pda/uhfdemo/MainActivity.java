@@ -78,7 +78,7 @@ public class MainActivity extends AppCompatActivity {
     private android.widget.Button scanModeButton;
     private View scannerToolsBar;
     private boolean bindImportMode;
-    private ActivityResultLauncher<String[]> csvFilePicker;
+    private ActivityResultLauncher<String[]> bindFilePicker;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -91,13 +91,15 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.open_scanner_tools).setOnClickListener(v ->
                 startActivity(new android.content.Intent(MainActivity.this, ScannerToolsActivity.class)));
         scanModeButton = findViewById(R.id.scan_mode_button);
-        csvFilePicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(),
-                this::onCsvFileSelected);
+        bindFilePicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(),
+                this::onBindFileSelected);
         updateScanModeLabel();
         scanModeButton.setOnClickListener(v -> {
             if (bindImportMode) {
-                csvFilePicker.launch(new String[]{"text/csv", "application/csv",
-                        "text/comma-separated-values", "application/vnd.ms-excel"});
+                bindFilePicker.launch(new String[]{"text/csv", "application/csv",
+                        "text/comma-separated-values", "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "application/msexcel", "application/xls", "application/xlsx"});
             } else {
                 boolean singleMode = !mmkv.decodeBool("scan_single_mode", false);
                 mmkv.encode("scan_single_mode", singleMode);
@@ -137,7 +139,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void onCsvFileSelected(Uri uri) {
+    private void onBindFileSelected(Uri uri) {
         if (uri == null) {
             return;
         }
@@ -146,7 +148,8 @@ public class MainActivity extends AppCompatActivity {
         progress.setMessage(getString(R.string.bind_import_progress));
         progress.setCancelable(false);
         progress.show();
-        CsvImportManager.importCsv(getContentResolver(), uri, new CsvImportManager.Callback() {
+        CsvImportManager.importFile(getContentResolver(), getCacheDir(), uri,
+                new CsvImportManager.Callback() {
             @Override
             public void onComplete(com.pda.uhfdemo.utils.BindingStore.ImportSummary result) {
                 if (progress.isShowing()) {

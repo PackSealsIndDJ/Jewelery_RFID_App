@@ -63,7 +63,17 @@ public abstract class CsvExportFragment extends Fragment {
     }
 
     protected final void exportTagDataToCsv(List<TagInfo> records) {
-        if (records == null || records.isEmpty()) {
+        boolean hasEpc = false;
+        if (records != null) {
+            for (TagInfo record : records) {
+                if (record != null && record.getEpc() != null
+                        && !record.getEpc().trim().isEmpty()) {
+                    hasEpc = true;
+                    break;
+                }
+            }
+        }
+        if (!hasEpc) {
             showNoData();
             return;
         }

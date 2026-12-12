@@ -74,7 +74,7 @@ public class CsvExportManagerTest {
     }
 
     @Test
-    public void tagRowsIncludeInventoryFieldsAndFormatReadTime() {
+    public void tagRowsContainOnlyNonemptyEpcValues() {
         TagInfo tag = new TagInfo();
         tag.setIndex(3);
         tag.setType("UHF");
@@ -84,13 +84,24 @@ public class CsvExportManagerTest {
         tag.setReserved("reserved");
         tag.setCount(5);
         tag.setReadTime(new Date(1_700_000_000_000L));
+        TagInfo emptyEpc = new TagInfo();
+        emptyEpc.setEpc("  ");
 
-        List<String[]> rows = CsvExportManager.buildTagRows(Collections.singletonList(tag));
+        List<String[]> rows = CsvExportManager.buildTagRows(Arrays.asList(tag, emptyEpc));
 
-        assertEquals(Arrays.asList("3", "UHF", "epc-3", "tid-3", "data, \"quoted\"",
-                "reserved", "5"),
-                Arrays.asList(rows.get(0)).subList(0, 7));
-        assertTrue(rows.get(0)[7].matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"));
+        assertEquals(1, rows.size());
+        assertEquals(Collections.singletonList("epc-3"), Arrays.asList(rows.get(0)));
+    }
+
+    @Test
+    public void inventoryCsvContainsOnlyEpcHeaderAndValues() throws Exception {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        CsvExportManager.writeCsvRecordsOnly(output, new String[]{"EPC"},
+                Collections.singletonList(new String[]{"epc-3"}));
+
+        assertEquals("\uFEFFEPC\r\nepc-3\r\n",
+                new String(output.toByteArray(), StandardCharsets.UTF_8));
     }
 
     private BindInfo foundTag(String epc, String goods, long rssi, int scanCount, long lastSeen) {

@@ -121,12 +121,12 @@
     <string name="bind_success_details">Binding successful\nEPC: %1$s\nGoods: %2$s\nSelected EPC cleared. Ready for next scan.</string>
     <string name="scan_mode_single">Mode: Single</string>
     <string name="scan_mode_bulk">Mode: Bulk</string>
-    <string name="bind_import_csv">Import CSV</string>
-    <string name="bind_import_progress">Reading and importing CSV records…</string>
-    <string name="bind_import_result">CSV import result</string>
-    <string name="bind_import_success">CSV Imported Successfully - %1$d Records Loaded</string>
+    <string name="bind_import_csv">Import File</string>
+    <string name="bind_import_progress">Reading and importing file records…</string>
+    <string name="bind_import_result">Import result</string>
+    <string name="bind_import_success">Imported Successfully - %1$d Records Loaded</string>
     <string name="bind_import_duplicates">Warning: %1$d duplicate EPCs skipped.</string>
-    <string name="bind_import_error_title">CSV import failed</string>
+    <string name="bind_import_error_title">Import failed</string>
     <string name="bind_tag_id_header">Tag ID / EPC</string>
     <string name="bind_details_title">Binding details</string>
     <string name="bind_details_epc_label">EPC Tag:</string>
