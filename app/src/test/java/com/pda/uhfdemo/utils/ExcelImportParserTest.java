@@ -44,6 +44,29 @@ public class ExcelImportParserTest {
     }
 
     @Test
+    public void parsesXlsxWithRichSharedStringsAndInlineWorksheetCells() throws Exception {
+        File file = createXlsx(
+                "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                        + "<si><r><t>EP</t></r><r><t>C</t></r></si>"
+                        + "<si><t>Goods</t></si></sst>",
+                "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                        + "<sheetData><row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c>"
+                        + "<c r=\"B1\" t=\"s\"><v>1</v></c></row>"
+                        + "<row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>epc-inline</t></is></c>"
+                        + "<c r=\"B2\" t=\"inlineStr\"><is><t>Silver ring</t></is></c></row>"
+                        + "</sheetData></worksheet>");
+        try {
+            List<BindInfo> records = ExcelImportParser.parseXlsx(file);
+
+            assertEquals(1, records.size());
+            assertEquals("epc-inline", records.get(0).getEpc());
+            assertEquals("Silver ring", records.get(0).getName());
+        } finally {
+            file.delete();
+        }
+    }
+
+    @Test
     public void parsesLegacyXls() throws Exception {
         File file = File.createTempFile("bind-import-test-", ".xls");
         writeXls(file, false);

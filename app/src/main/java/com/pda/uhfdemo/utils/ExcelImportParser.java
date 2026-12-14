@@ -4,7 +4,10 @@ import com.pda.uhfdemo.entity.BindInfo;
 
 import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
+import org.xml.sax.SAXNotRecognizedException;
+import org.xml.sax.SAXNotSupportedException;
 import org.xml.sax.SAXException;
+import org.xml.sax.XMLReader;
 import org.xml.sax.helpers.DefaultHandler;
 
 import java.io.File;
@@ -17,6 +20,7 @@ import java.util.TreeMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import javax.xml.XMLConstants;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParserFactory;
 
@@ -118,11 +122,21 @@ public final class ExcelImportParser {
         try (InputStream input = zip.getInputStream(entry)) {
             SAXParserFactory factory = SAXParserFactory.newInstance();
             factory.setNamespaceAware(true);
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
-            factory.newSAXParser().parse(new InputSource(input), handler);
+            setFeatureIfSupported(factory, XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            setFeatureIfSupported(factory,
+                    "http://apache.org/xml/features/disallow-doctype-decl", true);
+            setFeatureIfSupported(factory,
+                    "http://xml.org/sax/features/external-general-entities", false);
+            setFeatureIfSupported(factory,
+                    "http://xml.org/sax/features/external-parameter-entities", false);
+            setFeatureIfSupported(factory,
+                    "http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            XMLReader reader = factory.newSAXParser().getXMLReader();
+            reader.setEntityResolver((publicId, systemId) -> {
+                throw new SAXException("External XML entities are not permitted.");
+            });
+            reader.setContentHandler(handler);
+            reader.parse(new InputSource(input));
         } catch (ParserConfigurationException error) {
             throw new IOException("The selected .xlsx file contains invalid Excel data.", error);
         } catch (SAXException error) {
@@ -131,6 +145,17 @@ public final class ExcelImportParser {
                 throw (IOException) cause;
             }
             throw new IOException("The selected .xlsx file contains invalid Excel data.", error);
+        }
+    }
+
+    private static void setFeatureIfSupported(SAXParserFactory factory, String feature,
+                                              boolean enabled) {
+        try {
+            factory.setFeature(feature, enabled);
+        } catch (ParserConfigurationException | SAXNotRecognizedException
+                 | SAXNotSupportedException ignored) {
+            // Android XML parsers support different feature sets; external entities are blocked
+            // by the resolver below even when a parser does not recognize these options.
         }
     }
 
