@@ -1,6 +1,8 @@
 package com.pda.uhfdemo;
 
 import android.annotation.SuppressLint;
+import android.app.ProgressDialog;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -40,6 +42,7 @@ import com.pda.uhfdemo.fragment.tl.ReadFragmentTL;
 import com.pda.uhfdemo.fragment.tl.SettingFragmentTL;
 import com.pda.uhfdemo.fragment.tl.WriteFragmentTL;
 import com.pda.uhfdemo.utils.GlobalClient;
+import com.pda.uhfdemo.utils.CsvImportManager;
 import com.pda.uhfdemo.utils.LocalManageUtil;
 import com.pda.uhfdemo.utils.PowerUtil;
 import com.pda.uhfdemo.utils.Toast;
@@ -51,6 +54,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import androidx.annotation.NonNull;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -69,6 +75,10 @@ public class MainActivity extends AppCompatActivity {
     private final List<Fragment> fragments = new ArrayList<>();
     private int selectedId;
     MMKV mmkv = MMKV.defaultMMKV();
+    private android.widget.Button scanModeButton;
+    private View scannerToolsBar;
+    private boolean bindImportMode;
+    private ActivityResultLauncher<String[]> bindFilePicker;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -77,14 +87,27 @@ public class MainActivity extends AppCompatActivity {
         setSupportActionBar(findViewById(R.id.toolbar));
         LocalManageUtil.saveSelectLanguage(this, 0);
         ButterKnife.bind(this);
+        scannerToolsBar = findViewById(R.id.scanner_tools_bar);
         findViewById(R.id.open_scanner_tools).setOnClickListener(v ->
                 startActivity(new android.content.Intent(MainActivity.this, ScannerToolsActivity.class)));
-        android.widget.Button modeButton = findViewById(R.id.scan_mode_button);
-        updateScanModeLabel(modeButton);
-        modeButton.setOnClickListener(v -> {
-            boolean singleMode = !mmkv.decodeBool("scan_single_mode", false);
-            mmkv.encode("scan_single_mode", singleMode);
-            updateScanModeLabel(modeButton);
+        scanModeButton = findViewById(R.id.scan_mode_button);
+        bindFilePicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(),
+                this::onBindFileSelected);
+        updateScanModeLabel();
+        scanModeButton.setOnClickListener(v -> {
+            if (bindImportMode) {
+                bindFilePicker.launch(new String[]{"text/csv", "application/csv",
+                        "text/comma-separated-values", "application/vnd.ms-excel",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "application/vnd.ms-excel.sheet.macroEnabled.12",
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
+                        "application/vnd.ms-excel.template.macroEnabled.12",
+                        "application/msexcel", "application/xls", "application/xlsx"});
+            } else {
+                boolean singleMode = !mmkv.decodeBool("scan_single_mode", false);
+                mmkv.encode("scan_single_mode", singleMode);
+                updateScanModeLabel();
+            }
         });
         int tagProtocol = mmkv.decodeInt("set_tag_protocol", 0);
         switch (tagProtocol) {
@@ -107,8 +130,67 @@ public class MainActivity extends AppCompatActivity {
 //    init();
     }
 
-    private void updateScanModeLabel(android.widget.Button button) {
-        button.setText(mmkv.decodeBool("scan_single_mode", false) ? "Mode: Single" : "Mode: Bulk");
+    private void updateScanModeLabel() {
+        if (scanModeButton == null) {
+            return;
+        }
+        if (bindImportMode) {
+            scanModeButton.setText(R.string.bind_import_csv);
+        } else {
+            scanModeButton.setText(mmkv.decodeBool("scan_single_mode", false)
+                    ? R.string.scan_mode_single : R.string.scan_mode_bulk);
+        }
+    }
+
+    private void onBindFileSelected(Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        ProgressDialog progress = new ProgressDialog(this);
+        progress.setProgressStyle(ProgressDialog.STYLE_SPINNER);
+        progress.setMessage(getString(R.string.bind_import_progress));
+        progress.setCancelable(false);
+        progress.show();
+        CsvImportManager.importFile(getContentResolver(), getCacheDir(), uri,
+                new CsvImportManager.Callback() {
+            @Override
+            public void onComplete(com.pda.uhfdemo.utils.BindingStore.ImportSummary result) {
+                if (progress.isShowing()) {
+                    progress.dismiss();
+                }
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                Fragment bindFragment = fragments.size() > 1 ? fragments.get(1) : null;
+                if (bindFragment instanceof CsvImportManager.BindingListRefreshListener) {
+                    ((CsvImportManager.BindingListRefreshListener) bindFragment).refreshBindings();
+                }
+                String message = getString(R.string.bind_import_success, result.getImportedCount());
+                if (result.getDuplicateCount() > 0) {
+                    message += "\n" + getString(R.string.bind_import_duplicates,
+                            result.getDuplicateCount());
+                }
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(R.string.bind_import_result)
+                        .setMessage(message)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (progress.isShowing()) {
+                    progress.dismiss();
+                }
+                if (!isFinishing() && !isDestroyed()) {
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle(R.string.bind_import_error_title)
+                            .setMessage(message)
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                }
+            }
+        });
     }
 
     // Load all fragments
@@ -374,6 +456,9 @@ public class MainActivity extends AppCompatActivity {
 
     //Fragment
     private void showFragment(Fragment show, Fragment hide) {
+        bindImportMode = show == fragments.get(1);
+        scannerToolsBar.setVisibility(show == fragments.get(2) ? View.GONE : View.VISIBLE);
+        updateScanModeLabel();
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
         if (show != hide) transaction.hide(hide).show(show).commitAllowingStateLoss();
     }
@@ -440,6 +525,28 @@ public class MainActivity extends AppCompatActivity {
             if (keyCode == 619) {
                 return true;
             }
+        } else if (selectedId == 2 && keyCode == 619) {
+            int tagProtocol = mmkv.decodeInt("set_tag_protocol", 0);
+            switch (tagProtocol) {
+                case 0:
+                    ((FindFragment6c) fragments.get(2)).findEvent();
+                    break;
+                case 1:
+                    ((FindFragment6b) fragments.get(2)).findEvent();
+                    break;
+                case 2:
+                    ((FindFragmentGB) fragments.get(2)).findEvent();
+                    break;
+                case 3:
+                    ((FindFragmentGJB) fragments.get(2)).findEvent();
+                    break;
+                case 4:
+                    ((FindFragmentTL) fragments.get(2)).findEvent();
+                    break;
+                default:
+                    return super.onKeyDown(keyCode, event);
+            }
+            return true;
         }
         return super.onKeyDown(keyCode, event);
     }

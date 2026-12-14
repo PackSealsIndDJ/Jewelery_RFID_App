@@ -42,26 +42,83 @@
             android:textSize="@dimen/text_size_16" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/find_goods_counts"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="4dp"
+        android:text="@string/find_goods_counts"
+        android:textStyle="bold" />
+
     <com.pda.uhfdemo.view.RadarView
         android:id="@+id/find_radar"
         android:layout_width="match_parent"
-        android:layout_height="180dp"
+        android:layout_height="150dp"
         android:layout_margin="8dp"
-        android:background="@color/white" />
+        android:background="#F3F6F7" />
 
     <TextView
         android:id="@+id/find_radar_target"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
         android:gravity="center"
+        android:textIsSelectable="true"
+        android:textStyle="bold"
         android:text="@string/radar_select_target" />
+
+    <TextView
+        android:id="@+id/find_radar_goods"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/radar_goods_name_unknown" />
 
     <TextView
         android:id="@+id/find_radar_distance"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
+        android:textSize="18sp"
+        android:textStyle="bold"
         android:text="@string/radar_distance_unknown" />
+
+    <TextView
+        android:id="@+id/find_radar_zone"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/radar_waiting" />
+
+    <ProgressBar
+        android:id="@+id/find_radar_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:max="100"
+        android:progress="0"
+        android:progressTint="@color/colorPrimary" />
+
+    <TextView
+        android:id="@+id/find_radar_signal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/radar_signal_unknown" />
+
+    <TextView
+        android:id="@+id/find_radar_found"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/radar_tag_found"
+        android:textColor="#2E7D32"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/find_radar_trend"

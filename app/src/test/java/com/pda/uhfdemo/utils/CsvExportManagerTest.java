@@ -3,6 +3,7 @@ package com.pda.uhfdemo.utils;
 import org.junit.Test;
 
 import com.pda.uhfdemo.entity.BindInfo;
+import com.pda.uhfdemo.entity.TagInfo;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -52,7 +53,7 @@ public class CsvExportManagerTest {
     }
 
     @Test
-    public void findRowsOnlyIncludeUniqueFoundTagsWithLatestScanValues() {
+    public void findRowsIncludeFoundAndMissingTagsWithLatestScanValues() {
         BindInfo missing = new BindInfo("epc-1", "Missing");
         missing.setStatus("Missing");
         BindInfo olderRead = foundTag("epc-2", "Old goods", -60, 1,
@@ -61,13 +62,46 @@ public class CsvExportManagerTest {
                 1_700_000_001_000L);
 
         List<String[]> rows = CsvExportManager.buildFindRows(
-                Arrays.asList(missing, latestRead, olderRead), "Found");
+                Arrays.asList(missing, latestRead, olderRead), "Found", "Missing");
+
+        assertEquals(2, rows.size());
+        assertEquals(Arrays.asList("epc-1", "Missing", "", "Missing", ""),
+                Arrays.asList(rows.get(0)));
+        assertEquals(Arrays.asList("epc-2", "Latest goods", "-42", "Found"),
+                Arrays.asList(rows.get(1)).subList(0, 4));
+        assertEquals(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+                .format(new Date(1_700_000_001_000L)), rows.get(1)[4]);
+    }
+
+    @Test
+    public void tagRowsContainOnlyNonemptyEpcValues() {
+        TagInfo tag = new TagInfo();
+        tag.setIndex(3);
+        tag.setType("UHF");
+        tag.setEpc("epc-3");
+        tag.setTid("tid-3");
+        tag.setUserData("data, \"quoted\"");
+        tag.setReserved("reserved");
+        tag.setCount(5);
+        tag.setReadTime(new Date(1_700_000_000_000L));
+        TagInfo emptyEpc = new TagInfo();
+        emptyEpc.setEpc("  ");
+
+        List<String[]> rows = CsvExportManager.buildTagRows(Arrays.asList(tag, emptyEpc));
 
         assertEquals(1, rows.size());
-        assertEquals(Arrays.asList("epc-2", "Latest goods", "-42", "Found"),
-                Arrays.asList(rows.get(0)).subList(0, 4));
-        assertEquals(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
-                .format(new Date(1_700_000_001_000L)), rows.get(0)[4]);
+        assertEquals(Collections.singletonList("epc-3"), Arrays.asList(rows.get(0)));
+    }
+
+    @Test
+    public void inventoryCsvContainsOnlyEpcHeaderAndValues() throws Exception {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        CsvExportManager.writeCsvRecordsOnly(output, new String[]{"EPC"},
+                Collections.singletonList(new String[]{"epc-3"}));
+
+        assertEquals("\uFEFFEPC\r\nepc-3\r\n",
+                new String(output.toByteArray(), StandardCharsets.UTF_8));
     }
 
     private BindInfo foundTag(String epc, String goods, long rssi, int scanCount, long lastSeen) {

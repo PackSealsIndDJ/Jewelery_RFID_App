@@ -18,6 +18,7 @@ import androidx.fragment.app.Fragment;
 
 import com.pda.uhfdemo.R;
 import com.pda.uhfdemo.entity.BindInfo;
+import com.pda.uhfdemo.entity.TagInfo;
 import com.pda.uhfdemo.utils.CsvExportManager;
 
 import java.util.List;
@@ -51,13 +52,33 @@ public abstract class CsvExportFragment extends Fragment {
                 requireContext(), records, exportCallback()));
     }
 
-    protected final void exportFindDataToCsv(List<BindInfo> records, String foundStatus) {
+    protected final void exportFindDataToCsv(List<BindInfo> records, String foundStatus,
+                                             String missingStatus) {
         if (records == null || records.isEmpty()) {
             showNoData();
             return;
         }
         runWithStoragePermission(() -> CsvExportManager.exportFindDataToCsv(
-                requireContext(), records, foundStatus, exportCallback()));
+                requireContext(), records, foundStatus, missingStatus, exportCallback()));
+    }
+
+    protected final void exportTagDataToCsv(List<TagInfo> records) {
+        boolean hasEpc = false;
+        if (records != null) {
+            for (TagInfo record : records) {
+                if (record != null && record.getEpc() != null
+                        && !record.getEpc().trim().isEmpty()) {
+                    hasEpc = true;
+                    break;
+                }
+            }
+        }
+        if (!hasEpc) {
+            showNoData();
+            return;
+        }
+        runWithStoragePermission(() -> CsvExportManager.exportTagDataToCsv(
+                requireContext(), records, exportCallback()));
     }
 
     private void runWithStoragePermission(Runnable export) {
