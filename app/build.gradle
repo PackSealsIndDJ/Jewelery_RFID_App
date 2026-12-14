@@ -4,11 +4,11 @@ plugins {
 
 android {
     namespace 'com.pda.uhfdemo'
-    compileSdk 33
+    compileSdk 34
 
     defaultConfig {
         applicationId "com.pda.uhfdemo"
-        minSdk 21
+        minSdk 23
         targetSdk 33
         versionCode 2
         versionName "1.1.0-android13"
@@ -39,7 +39,7 @@ android {
 dependencies {
 
     implementation 'androidx.appcompat:appcompat:1.4.1'
-    implementation 'com.google.android.material:material:1.5.0'
+    implementation 'com.google.android.material:material:1.11.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.3'
 //    implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.4.1'
 //    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.4.1'
@@ -55,7 +55,7 @@ dependencies {
     implementation 'com.github.CymChad:BaseRecyclerViewAdapterHelper:3.0.11'
     implementation 'com.jakewharton:butterknife:10.2.3'
     annotationProcessor 'com.jakewharton:butterknife-compiler:10.2.3'
-    implementation 'com.tencent:mmkv:1.3.0'
+    implementation 'com.tencent:mmkv:2.4.3'
     implementation 'com.github.zhiqiang-series.smart-show:toast:3.1.8'
     implementation 'com.github.zhiqiang-series.smart-show:dialog:3.1.8'
     implementation 'net.sourceforge.jexcelapi:jxl:2.6.12'
